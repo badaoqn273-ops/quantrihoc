@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrgFlow – Nền tảng Thiết kế & Tối ưu Bộ máy Doanh nghiệp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // ============================================================================
+    // ICONS (Inline SVG - Không phụ thuộc thư viện ngoài)
+    // ============================================================================
+    const Icon = ({ path, className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {path}
+      </svg>
+    );
+
+    const Icons = {
+      Building2: (p) => <Icon {...p} path={<><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></>} />,
+      Users: (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />,
+      GitBranch: (p) => <Icon {...p} path={<><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></>} />,
+      Scale: (p) => <Icon {...p} path={<><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></>} />,
+      ShieldAlert: (p) => <Icon {...p} path={<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 8v4"/><path d="M12 16h.01"/></>} />,
+      ShieldCheck: (p) => <Icon {...p} path={<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></>} />,
+      Send: (p) => <Icon {...p} path={<><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>} />,
+      AlertTriangle: (p) => <Icon {...p} path={<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>} />,
+      CheckCircle2: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>} />,
+      Sparkles: (p) => <Icon {...p} path={<><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></>} />,
+      Layers: (p) => <Icon {...p} path={<><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>} />,
+      Activity: (p) => <Icon {...p} path={<><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></>} />,
+      Compass: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></>} />,
+      BookOpen: (p) => <Icon {...p} path={<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>} />,
+      X: (p) => <Icon {...p} path={<><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>} />,
+      Check: (p) => <Icon {...p} path={<><polyline points="20 6 9 17 4 12"/></>} />,
+      Plus: (p) => <Icon {...p} path={<><path d="M5 12h14"/><path d="M12 5v14"/></>} />,
+      ArrowRight: (p) => <Icon {...p} path={<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>} />,
+      ChevronRight: (p) => <Icon {...p} path={<><path d="m9 18 6-6-6-6"/></>} />,
+      Lock: (p) => <Icon {...p} path={<><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>} />,
+      Zap: (p) => <Icon {...p} path={<><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>} />,
+      GitMerge: (p) => <Icon {...p} path={<><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></>} />,
+      ClipboardCheck: (p) => <Icon {...p} path={<><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></>} />,
+      ZoomIn: (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></>} />,
+      ZoomOut: (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/></>} />,
+      RotateCcw: (p) => <Icon {...p} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>} />,
+      UserPlus: (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></>} />,
+      FolderPlus: (p) => <Icon {...p} path={<><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></>} />,
+      Edit3: (p) => <Icon {...p} path={<><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></>} />,
+      Link2: (p) => <Icon {...p} path={<><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></>} />
+    };
+
+    // ============================================================================
+    // 1. HELPER TẠO TÊN TUẦN TỰ (Nguyễn Văn A, B, C...)
+    // ============================================================================
+    function getNextDefaultEmployeeName(existingEmployees) {
+      const existingNames = new Set(existingEmployees.map((e) => e.name.trim()));
+      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (let i = 0; i < alphabet.length; i++) {
+        const candidate = `Nguyễn Văn ${alphabet[i]}`;
+        if (!existingNames.has(candidate)) return candidate;
+      }
+      for (let i = 0; i < alphabet.length; i++) {
+        const candidate = `Nguyễn Văn A${alphabet[i]}`;
+        if (!existingNames.has(candidate)) return candidate;
+      }
+      return `Nguyễn Văn ${existingEmployees.length + 1}`;
+    }
+
+    // ============================================================================
+    // 2. DỮ LIỆU MẪU (VinaCraft Corp & TechNova Startup)
+    // ============================================================================
+    const INITIAL_DATASETS = {
+      vinacraft: {
+        id: 'vinacraft',
+        name: 'VinaCraft Corp (120 nhân sự)',
+        subtitle: 'Sản xuất & Kinh doanh – Mô hình Trực tuyến - Chức năng',
+        totalHeadcount: 120,
+        currentModel: 'Trực tuyến - Chức năng',
+        advisorProfile: { size: '100to500', pace: 'growth', geography: 'multi', products: 'multi', standardization: 'strict' },
+        departments: [
+          { id: 'v_bgd', name: 'Ban Giám đốc (BGĐ)', parentId: null, authorityType: 'LINE', headEmployeeId: 've1', headcount: 2, functionalTargets: [] },
+          { id: 'v_cv', name: 'Ban Cố vấn Pháp chế & Chiến lược', parentId: 'v_bgd', authorityType: 'STAFF', headEmployeeId: 've2', headcount: 3, functionalTargets: [] },
+          { id: 'v_sx', name: 'Khối Sản xuất & Vận hành', parentId: 'v_bgd', authorityType: 'LINE', headEmployeeId: 've3', headcount: 25, functionalTargets: [] },
+          { id: 'v_px1', name: 'Phân xưởng Sản xuất 1', parentId: 'v_sx', authorityType: 'LINE', headEmployeeId: 've7', headcount: 45, functionalTargets: [] },
+          { id: 'v_kd', name: 'Khối Kinh doanh & Tiếp thị', parentId: 'v_bgd', authorityType: 'LINE', headEmployeeId: 've4', headcount: 28, functionalTargets: [] },
+          { id: 'v_hcns', name: 'Phòng Hành chính - Nhân sự', parentId: 'v_bgd', authorityType: 'FUNCTIONAL', headEmployeeId: 've5', headcount: 8, functionalTargets: ['v_sx', 'v_kd'] },
+          { id: 'v_tckt', name: 'Phòng Tài chính - Kế toán', parentId: 'v_bgd', authorityType: 'FUNCTIONAL', headEmployeeId: 've6', headcount: 9, functionalTargets: ['v_sx', 'v_kd'] }
+        ],
+        employees: [
+          { id: 've1', name: 'Nguyễn Lê Hoàng Nhân', role: 'Tổng Giám đốc (CEO)', departmentId: 'v_bgd', lineManagerIds: [], authorityRelation: 'LINE', teamAutonomy: 'high', workNature: 'creative', processStd: 'medium', skills: ['Chiến lược', 'Điều hành', 'Đàm phán'], workload: 82, experience: 'Chuyên gia' },
+          { id: 've2', name: 'Đặng Lệ Kim', role: 'Cố vấn Pháp chế & Chiến lược', departmentId: 'v_cv', lineManagerIds: ['ve1'], authorityRelation: 'STAFF', teamAutonomy: 'high', workNature: 'creative', processStd: 'medium', skills: ['Pháp lý', 'Chiến lược', 'Kiểm soát rủi ro'], workload: 55, experience: 'Chuyên gia' },
+          { id: 've3', name: 'Đinh Tiến Phát', role: 'Giám đốc Sản xuất', departmentId: 'v_sx', lineManagerIds: ['ve1'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'high', skills: ['Vận hành nhà máy', 'Quản lý chất lượng', 'Chuỗi cung ứng'], workload: 78, experience: 'Chuyên gia' },
+          { id: 've4', name: 'Trần Ngọc Phương Nguyên', role: 'Giám đốc Kinh doanh & Tiếp thị', departmentId: 'v_kd', lineManagerIds: ['ve1'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Bán hàng B2B', 'Marketing', 'Phát triển thị trường'], workload: 74, experience: 'Chuyên gia' },
+          { id: 've5', name: 'Lê Anh Thư', role: 'Trưởng phòng Hành chính - Nhân sự', departmentId: 'v_hcns', lineManagerIds: ['ve1'], authorityRelation: 'FUNCTIONAL', teamAutonomy: 'medium', workNature: 'routine', processStd: 'high', skills: ['Tuyển dụng', 'Đào tạo', 'Chính sách nhân sự'], workload: 58, experience: 'Thành thạo' },
+          { id: 've6', name: 'Nguyễn Quốc Thịnh', role: 'Trưởng phòng Tài chính - Kế toán', departmentId: 'v_tckt', lineManagerIds: ['ve1'], authorityRelation: 'FUNCTIONAL', teamAutonomy: 'high', workNature: 'routine', processStd: 'high', skills: ['Tài chính', 'Kiểm soát ngân sách', 'Báo cáo định kỳ'], workload: 52, experience: 'Chuyên gia' },
+          { id: 've7', name: 'Hà Thân Phát', role: 'Quản đốc Phân xưởng 1', departmentId: 'v_px1', lineManagerIds: ['ve3'], authorityRelation: 'LINE', teamAutonomy: 'low', workNature: 'creative', processStd: 'low', skills: ['Điều độ sản xuất', 'An toàn lao động', 'Quản lý phân xưởng'], workload: 94, experience: 'Thành thạo' },
+          { id: 've8', name: 'Phạm Thanh Sang', role: 'Trưởng nhóm Kinh doanh Khu vực', departmentId: 'v_kd', lineManagerIds: ['ve4'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Bán hàng B2B', 'Báo cáo định kỳ', 'Chăm sóc khách hàng'], workload: 45, experience: 'Thành thạo' },
+          { id: 've9', name: 'Nguyễn Văn A', role: 'Tổ trưởng Dây chuyền A', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'routine', processStd: 'medium', skills: ['Vận hành dây chuyền', 'Quản lý tổ đội'], workload: 60, experience: 'Thành thạo' },
+          { id: 've10', name: 'Nguyễn Văn B', role: 'Tổ trưởng Dây chuyền B', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'routine', processStd: 'medium', skills: ['Vận hành dây chuyền', 'Quản lý tổ đội'], workload: 62, experience: 'Thành thạo' },
+          { id: 've11', name: 'Nguyễn Văn C', role: 'Kỹ sư Bảo trì Thiết bị', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Bảo trì cơ điện', 'Kỹ thuật'], workload: 58, experience: 'Thành thạo' },
+          { id: 've12', name: 'Nguyễn Văn D', role: 'Nhân viên Kiểm soát Chất lượng (QC)', departmentId: 'v_px1', lineManagerIds: ['ve7', 've4'], authorityRelation: 'LINE', teamAutonomy: 'low', workNature: 'routine', processStd: 'medium', skills: ['Quản lý chất lượng', 'Báo cáo định kỳ'], workload: 68, experience: 'Mới' },
+          { id: 've13', name: 'Nguyễn Văn E', role: 'Chuyên viên Kế hoạch Vật tư', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'routine', processStd: 'medium', skills: ['Chuỗi cung ứng', 'Báo cáo định kỳ', 'Kiểm soát tồn kho'], workload: 42, experience: 'Thành thạo' },
+          { id: 've14', name: 'Nguyễn Văn F', role: 'Nhân viên Kho vận', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'low', workNature: 'routine', processStd: 'medium', skills: ['Kiểm soát tồn kho', 'Giao nhận'], workload: 50, experience: 'Mới' },
+          { id: 've15', name: 'Nguyễn Văn G', role: 'Kỹ thuật viên An toàn Lao động', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'low', workNature: 'mixed', processStd: 'medium', skills: ['An toàn lao động', 'Tuân thủ'], workload: 48, experience: 'Mới' },
+          { id: 've16', name: 'Nguyễn Văn H', role: 'Tổ trưởng Đóng gói', departmentId: 'v_px1', lineManagerIds: ['ve7'], authorityRelation: 'LINE', teamAutonomy: 'low', workNature: 'routine', processStd: 'medium', skills: ['Đóng gói', 'Giao nhận'], workload: 55, experience: 'Mới' },
+          { id: 've17', name: 'Nguyễn Văn I', role: 'Chuyên viên Kinh doanh B2B', departmentId: 'v_kd', lineManagerIds: ['ve8'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Bán hàng B2B', 'Chăm sóc khách hàng'], workload: 46, experience: 'Thành thạo' },
+          { id: 've18', name: 'Nguyễn Văn J', role: 'Chuyên viên Kế toán Công nợ', departmentId: 'v_tckt', lineManagerIds: ['ve6'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'routine', processStd: 'high', skills: ['Tài chính', 'Báo cáo định kỳ', 'Kế toán'], workload: 50, experience: 'Thành thạo' }
+        ],
+        tasks: [
+          { id: 'vt1', title: 'Xử lý khiếu nại & điều phối giao hàng đơn lớn', description: 'Tiếp nhận phản hồi đại lý, kiểm tra lô hàng lỗi và điều phối giao bù khẩn cấp', primaryOwnerDeptIds: ['v_sx', 'v_kd'], supportDeptIds: ['v_cv'] },
+          { id: 'vt2', title: 'Lập kế hoạch sản xuất & định mức nguyên vật liệu quý', description: 'Đảm bảo tiến độ dây chuyền và tỷ lệ hao hụt dưới 1.5%', primaryOwnerDeptIds: ['v_sx'], supportDeptIds: ['v_tckt'] },
+          { id: 'vt3', title: 'Mở rộng hệ thống đại lý phân phối miền Trung', description: 'Ký kết tối thiểu 15 nhà phân phối mới và triển khai chính sách chiết khấu', primaryOwnerDeptIds: ['v_kd'], supportDeptIds: ['v_tckt'] },
+          { id: 'vt4', title: 'Tuyển dụng & đào tạo an toàn lao động cho phân xưởng', description: 'Đáp ứng đủ nhân lực vận hành ca tăng cường', primaryOwnerDeptIds: ['v_hcns'], supportDeptIds: ['v_px1'] },
+          { id: 'vt5', title: 'Kiểm soát dòng tiền & quyết toán thuế định kỳ', description: 'Đảm bảo thanh khoản và lập báo cáo tài chính đúng hạn', primaryOwnerDeptIds: ['v_tckt'], supportDeptIds: ['v_bgd'] }
+        ],
+        delegations: [
+          {
+            id: 'vdel1',
+            title: 'Khảo sát mức độ hài lòng của 30 đại lý cấp 1',
+            description: 'Thu thập phản hồi về thời gian giao hàng và chất lượng đóng gói',
+            delegatorId: 've1',
+            assigneeId: 've8',
+            authorityLevel: 'Thực hiện và báo cáo',
+            deadline: '2026-12-28',
+            currentStep: 2,
+            checklists: { 1: [true, true], 2: [true, false], 3: [false, false], 4: [false, false], 5: [false, false] }
+          }
+        ]
+      },
+      technova: {
+        id: 'technova',
+        name: 'TechNova Startup (15 nhân sự)',
+        subtitle: 'Startup Công nghệ – Mô hình Hữu cơ / Đơn giản',
+        totalHeadcount: 15,
+        currentModel: 'Hữu cơ',
+        advisorProfile: { size: 'under20', pace: 'innovative', geography: 'single', products: 'single', standardization: 'flexible' },
+        departments: [
+          { id: 't_ceo', name: 'Ban Điều hành (CEO)', parentId: null, authorityType: 'LINE', headEmployeeId: 'te1', headcount: 2, functionalTargets: [] },
+          { id: 't_tech', name: 'Nhóm Công nghệ & Kỹ thuật', parentId: 't_ceo', authorityType: 'LINE', headEmployeeId: 'te2', headcount: 5, functionalTargets: [] },
+          { id: 't_prod', name: 'Nhóm Sản phẩm & Thiết kế', parentId: 't_ceo', authorityType: 'LINE', headEmployeeId: 'te3', headcount: 2, functionalTargets: [] },
+          { id: 't_grow', name: 'Nhóm Tăng trưởng & Kinh doanh', parentId: 't_ceo', authorityType: 'LINE', headEmployeeId: 'te4', headcount: 6, functionalTargets: [] }
+        ],
+        employees: [
+          { id: 'te1', name: 'Nguyễn Lê Hoàng Nhân', role: 'Founder & CEO', departmentId: 't_ceo', lineManagerIds: [], authorityRelation: 'LINE', teamAutonomy: 'high', workNature: 'creative', processStd: 'low', skills: ['Chiến lược', 'Gọi vốn', 'Sản phẩm'], workload: 80, experience: 'Chuyên gia' },
+          { id: 'te2', name: 'Đinh Tiến Phát', role: 'Giám đốc Công nghệ (CTO)', departmentId: 't_tech', lineManagerIds: ['te1'], authorityRelation: 'LINE', teamAutonomy: 'high', workNature: 'creative', processStd: 'medium', skills: ['Kỹ thuật', 'Kiến trúc hệ thống', 'AI'], workload: 72, experience: 'Chuyên gia' },
+          { id: 'te3', name: 'Trần Ngọc Phương Nguyên', role: 'Trưởng nhóm Sản phẩm (Product Lead)', departmentId: 't_prod', lineManagerIds: ['te1'], authorityRelation: 'LINE', teamAutonomy: 'high', workNature: 'creative', processStd: 'medium', skills: ['Sản phẩm', 'Phân tích dữ liệu', 'UI/UX'], workload: 65, experience: 'Chuyên gia' },
+          { id: 'te4', name: 'Lê Anh Thư', role: 'Trưởng nhóm Tăng trưởng & Marketing', departmentId: 't_grow', lineManagerIds: ['te1'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Marketing', 'Báo cáo định kỳ', 'Bán hàng B2B'], workload: 68, experience: 'Thành thạo' },
+          { id: 'te5', name: 'Nguyễn Quốc Thịnh', role: 'Kỹ sư Backend & AI Senior', departmentId: 't_tech', lineManagerIds: ['te2'], authorityRelation: 'LINE', teamAutonomy: 'high', workNature: 'creative', processStd: 'medium', skills: ['Kỹ thuật', 'AI', 'Backend'], workload: 60, experience: 'Chuyên gia' },
+          { id: 'te6', name: 'Đặng Lệ Kim', role: 'Chuyên viên Thiết kế UI/UX', departmentId: 't_prod', lineManagerIds: ['te3'], authorityRelation: 'LINE', teamAutonomy: 'high', workNature: 'creative', processStd: 'low', skills: ['UI/UX', 'Sản phẩm'], workload: 52, experience: 'Thành thạo' },
+          { id: 'te7', name: 'Hà Thân Phát', role: 'Chuyên viên Vận hành & CSKH', departmentId: 't_grow', lineManagerIds: ['te4'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Chăm sóc khách hàng', 'Vận hành', 'Báo cáo định kỳ'], workload: 50, experience: 'Thành thạo' },
+          { id: 'te8', name: 'Phạm Thanh Sang', role: 'Chuyên viên Phát triển Kinh doanh (BD)', departmentId: 't_grow', lineManagerIds: ['te4'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Bán hàng B2B', 'Đàm phán', 'Báo cáo định kỳ'], workload: 44, experience: 'Thành thạo' },
+          { id: 'te9', name: 'Nguyễn Văn A', role: 'Lập trình viên Frontend', departmentId: 't_tech', lineManagerIds: ['te2'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'creative', processStd: 'medium', skills: ['Kỹ thuật', 'Frontend'], workload: 58, experience: 'Thành thạo' },
+          { id: 'te10', name: 'Nguyễn Văn B', role: 'Lập trình viên Backend', departmentId: 't_tech', lineManagerIds: ['te2'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'creative', processStd: 'medium', skills: ['Kỹ thuật', 'Backend'], workload: 55, experience: 'Thành thạo' },
+          { id: 'te11', name: 'Nguyễn Văn C', role: 'Kỹ sư Kiểm thử (QA/QC)', departmentId: 't_tech', lineManagerIds: ['te2'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'routine', processStd: 'high', skills: ['Quản lý chất lượng', 'Kỹ thuật'], workload: 48, experience: 'Thành thạo' },
+          { id: 'te12', name: 'Nguyễn Văn D', role: 'Chuyên viên Content Marketing', departmentId: 't_grow', lineManagerIds: ['te4'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'creative', processStd: 'low', skills: ['Marketing', 'Nội dung'], workload: 45, experience: 'Thành thạo' },
+          { id: 'te13', name: 'Nguyễn Văn E', role: 'Chuyên viên Digital Ads', departmentId: 't_grow', lineManagerIds: ['te4'], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Marketing', 'Phân tích dữ liệu'], workload: 50, experience: 'Thành thạo' },
+          { id: 'te14', name: 'Nguyễn Văn F', role: 'Chuyên viên Chăm sóc Khách hàng', departmentId: 't_grow', lineManagerIds: ['te4'], authorityRelation: 'LINE', teamAutonomy: 'low', workNature: 'routine', processStd: 'medium', skills: ['Chăm sóc khách hàng', 'Báo cáo định kỳ'], workload: 40, experience: 'Mới' },
+          { id: 'te15', name: 'Nguyễn Văn G', role: 'Hành chính - Kế toán tổng hợp', departmentId: 't_ceo', lineManagerIds: ['te1'], authorityRelation: 'STAFF', teamAutonomy: 'medium', workNature: 'routine', processStd: 'high', skills: ['Tài chính', 'Báo cáo định kỳ', 'Hành chính'], workload: 42, experience: 'Thành thạo' }
+        ],
+        tasks: [
+          { id: 'tt1', title: 'Phát triển tính năng lõi AI & Bảo trì hệ thống', description: 'Thiết kế, lập trình và đảm bảo uptime 99.9%', primaryOwnerDeptIds: ['t_tech'], supportDeptIds: ['t_prod'] },
+          { id: 'tt2', title: 'Nghiên cứu trải nghiệm người dùng & Roadmap sản phẩm', description: 'Thiết kế giao diện và ưu tiên tính năng theo phản hồi', primaryOwnerDeptIds: ['t_prod'], supportDeptIds: ['t_tech'] },
+          { id: 'tt3', title: 'Tìm kiếm khách hàng B2B & Chiến dịch tăng trưởng', description: 'Chạy quảng cáo, chốt hợp đồng và onboarding khách hàng', primaryOwnerDeptIds: ['t_grow'], supportDeptIds: ['t_prod'] }
+        ],
+        delegations: [
+          {
+            id: 'tdel1',
+            title: 'Thiết lập báo cáo tự động KPI tăng trưởng hàng tuần',
+            description: 'Tổng hợp số liệu người dùng mới và tỷ lệ chuyển đổi gửi sáng thứ 2',
+            delegatorId: 'te1',
+            assigneeId: 'te4',
+            authorityLevel: 'Thực hiện và báo cáo',
+            deadline: '2026-12-22',
+            currentStep: 3,
+            checklists: { 1: [true, true], 2: [true, true], 3: [true, false], 4: [false, false], 5: [false, false] }
+          }
+        ]
+      }
+    };
+
+    // ============================================================================
+    // 3. BUSINESS LOGIC
+    // ============================================================================
+    function recommendOrgModel(profile) {
+      const { size, pace, geography, products, standardization } = profile;
+      if (size === 'under20' && pace === 'innovative' && standardization === 'flexible') {
+        return { model: 'Hữu cơ', tagline: 'Linh hoạt tối đa, đề cao tự chủ và tốc độ phản ứng thị trường', reason: 'Quy mô nhỏ dưới 20 người kết hợp chiến lược đổi mới sáng tạo cần giảm thiểu thủ tục, khuyến khích phối hợp trực tiếp.', pros: ['Thích nghi cực nhanh với thị trường', 'Chi phí quản lý thấp, nhân sự tự chủ cao', 'Khuyến khích sáng tạo'] };
+      }
+      if (size === 'under20') {
+        return { model: 'Đơn giản', tagline: 'Gọn nhẹ, người đứng đầu điều hành trực tiếp', reason: 'Quy mô nhỏ với danh mục sản phẩm tập trung giúp ra quyết định nhanh khi ít tầng nấc trung gian.', pros: ['Ra quyết định tức thì', 'Chi phí bộ máy tối thiểu', 'Trách nhiệm minh bạch'] };
+      }
+      if (pace === 'innovative' && products === 'multi' && standardization === 'flexible') {
+        return { model: 'Ma trận', tagline: 'Kết hợp chuyên môn sâu theo phòng ban và linh hoạt theo dự án', reason: 'Nhiều dòng sản phẩm đổi mới đòi hỏi huy động chuyên gia liên phòng ban mà không cần nhân bản toàn bộ nguồn lực.', pros: ['Tối ưu nguồn nhân lực chuyên gia', 'Phản ứng nhanh với dự án phức tạp', 'Tăng cường phối hợp ngang'] };
+      }
+      if (geography === 'multi' && (size === 'over500' || products === 'multi') && standardization !== 'strict') {
+        return { model: 'Theo bộ phận', tagline: 'Tổ chức độc lập theo dòng sản phẩm hoặc khu vực địa lý', reason: 'Phạm vi trải rộng nhiều khu vực và đa sản phẩm cần trao quyền tự chủ cao cho từng đơn vị.', pros: ['Đo lường lãi/lỗ rõ từng đơn vị', 'Phản ứng sát thị trường địa phương', 'Giảm tải cho Ban lãnh đạo'] };
+      }
+      if (standardization === 'strict' && (size === '100to500' || size === 'over500')) {
+        return { model: 'Trực tuyến - Chức năng', tagline: 'Kết hợp kỷ luật chỉ huy trực tuyến và chuyên môn sâu của phòng chức năng', reason: 'Doanh nghiệp quy mô vừa và lớn có quy trình chuẩn hóa cần vừa đảm bảo thống nhất chỉ huy, vừa có các phòng chuyên môn (HCNS, TCKT) hỗ trợ kiểm soát.', pros: ['Giữ vững nguyên tắc thống nhất chỉ huy', 'Tận dụng chuyên môn sâu của phòng chức năng', 'Phù hợp sản xuất – kinh doanh quy mô vừa & lớn'] };
+      }
+      if (products === 'single' && standardization === 'strict') {
+        return { model: 'Chức năng', tagline: 'Chuyên môn hóa sâu theo từng mảng nghiệp vụ cốt lõi', reason: 'Sản phẩm tập trung và quy trình ổn định giúp tối ưu chi phí nhờ gom nhóm chuyên gia cùng lĩnh vực.', pros: ['Chuyên môn hóa sâu, nâng cao tay nghề', 'Tiết kiệm chi phí dùng chung nguồn lực', 'Dễ chuẩn hóa đào tạo'] };
+      }
+      return { model: 'Trực tuyến', tagline: 'Mệnh lệnh thống nhất một chiều từ trên xuống dưới', reason: 'Phù hợp khi cần kỷ luật cao, chuỗi mệnh lệnh đơn giản và rõ ràng.', pros: ['Mệnh lệnh rõ ràng, không chồng chéo', 'Trách nhiệm cá nhân minh bạch'] };
+    }
+
+    function evaluateSpanOfControl(directReports, autonomy, workNature, processStd = 'medium') {
+      let minIdeal = 3, maxIdeal = 6;
+      if (autonomy === 'high') { minIdeal += 1; maxIdeal += 2; }
+      else if (autonomy === 'low') { minIdeal = Math.max(2, minIdeal - 1); maxIdeal -= 1; }
+      if (workNature === 'routine') { minIdeal += 1; maxIdeal += 2; }
+      else if (workNature === 'creative') { maxIdeal = Math.max(minIdeal + 1, maxIdeal - 1); }
+      if (processStd === 'high') { maxIdeal += 1; }
+      else if (processStd === 'low') { maxIdeal = Math.max(minIdeal + 1, maxIdeal - 1); }
+
+      if (directReports > maxIdeal) {
+        return { status: 'overload', label: 'Tầm hạn quá rộng – Quá tải', minIdeal, maxIdeal, advice: `Đang quản lý trực tiếp ${directReports} nhân sự (vượt ngưỡng ${maxIdeal}). Nguy cơ quá tải điều hành và mất kiểm soát chất lượng. Nên điều chuyển bớt nhân sự xuống Tổ trưởng/Trưởng nhóm.` };
+      }
+      if (directReports < minIdeal) {
+        return { status: 'narrow', label: 'Tầm hạn hẹp – Nguy cơ dư tầng', minIdeal, maxIdeal, advice: `Chỉ quản lý trực tiếp ${directReports} nhân sự (thấp hơn ngưỡng ${minIdeal}). Nguy cơ cồng kềnh, tăng chi phí cấp trung gian.` };
+      }
+      return { status: 'balanced', label: 'Tối ưu', minIdeal, maxIdeal, advice: `Tầm hạn ${directReports} nhân sự nằm trong ngưỡng tối ưu (${minIdeal}–${maxIdeal}). Quản lý có thể giám sát và trao quyền hiệu quả.` };
+    }
+
+    function calculateOrgLevels(departments) {
+      const getDepth = (deptId, visited = new Set()) => {
+        if (visited.has(deptId)) return 1;
+        visited.add(deptId);
+        const children = departments.filter((d) => d.parentId === deptId);
+        if (children.length === 0) return 1;
+        return 1 + Math.max(...children.map((c) => getDepth(c.id, new Set(visited))));
+      };
+      const roots = departments.filter((d) => !d.parentId);
+      if (roots.length === 0) return 1;
+      return Math.max(...roots.map((r) => getDepth(r.id)));
+    }
+
+    const DELEGATION_STEPS = [
+      { id: 1, name: 'Đặt mục tiêu', checklists: ['Xác định rõ kết quả đầu ra mong muốn (SMART)', 'Thống nhất thời hạn và tiêu chuẩn nghiệm thu'] },
+      { id: 2, name: 'Lập kế hoạch', checklists: ['Nhân sự đề xuất lộ trình thực hiện và nguồn lực cần thiết', 'Xác định rõ ranh giới quyền hạn được phép tự quyết'] },
+      { id: 3, name: 'Thực hiện', checklists: ['Nhân sự chủ động triển khai công việc', 'Quản lý giữ vai trò hỗ trợ, KHÔNG làm thay (tránh ủy quyền ngược)'] },
+      { id: 4, name: 'Giám sát', checklists: ['Kiểm tra tiến độ tại các mốc quan trọng đã hẹn', 'Tháo gỡ vướng mắc kịp thời mà không can thiệp vi mô'] },
+      { id: 5, name: 'Đánh giá', checklists: ['Nghiệm thu kết quả so với mục tiêu ban đầu', 'Ghi nhận thành quả và rút kinh nghiệm phát triển năng lực'] }
+    ];
+
+    const RESTRICTED_KEYWORDS = [
+      { kw: 'chiến lược', reason: 'Hoạch định chiến lược dài hạn là trách nhiệm cốt lõi của nhà quản trị cấp cao, không thể ủy quyền hoàn toàn.' },
+      { kw: 'kỷ luật', reason: 'Quyết định khen thưởng, kỷ luật và đánh giá lương thưởng ảnh hưởng trực tiếp đến sự công bằng và uy tín lãnh đạo.' },
+      { kw: 'sa thải', reason: 'Quyết định sa thải hoặc kỷ luật nhân sự phải do cấp quản lý có thẩm quyền trực tiếp thực hiện.' },
+      { kw: 'khen thưởng', reason: 'Đánh giá khen thưởng và chế độ đãi ngộ cần sự xem xét trực tiếp của nhà quản trị.' },
+      { kw: 'tuyển dụng lãnh đạo', reason: 'Tuyển dụng vị trí lãnh đạo cốt lõi tác động lâu dài đến bộ máy và văn hóa doanh nghiệp.' },
+      { kw: 'tối mật', reason: 'Công việc mang tính bảo mật tối mật cần được cấp quản lý trực tiếp kiểm soát để tránh rò rỉ.' }
+    ];
+
+    const WORK_NATURE_OPTIONS = [
+      { id: 'repetitive', label: 'Công việc lặp lại định kỳ (báo cáo, tổng hợp, tồn kho...)', restricted: false },
+      { id: 'operational', label: 'Vận hành chuyên môn hàng ngày', restricted: false },
+      { id: 'developmental', label: 'Công việc mới giúp nhân viên phát triển năng lực', restricted: false },
+      { id: 'strategy', label: 'Hoạch định chiến lược dài hạn của doanh nghiệp', restricted: true, reason: 'Hoạch định chiến lược định hướng sống còn của tổ chức thuộc trách nhiệm cốt lõi của nhà quản trị.' },
+      { id: 'discipline', label: 'Đánh giá lương thưởng / Khen thưởng / Kỷ luật / Sa thải', restricted: true, reason: 'Đánh giá thành tích và kỷ luật nhân sự ảnh hưởng trực tiếp đến uy tín lãnh đạo, cần quản lý trực tiếp thực hiện.' },
+      { id: 'core_hr', label: 'Tuyển dụng vị trí lãnh đạo cốt lõi', restricted: true, reason: 'Quyết định nhân sự chủ chốt tác động dài hạn đến bộ máy và văn hóa tổ chức.' }
+    ];
+
+    // ============================================================================
+    // 4. MAIN APP
+    // ============================================================================
+    function App() {
+      const [activeDatasetKey, setActiveDatasetKey] = useState('vinacraft');
+      const [datasets, setDatasets] = useState(INITIAL_DATASETS);
+      const [activeTab, setActiveTab] = useState('org');
+      const [toast, setToast] = useState(null);
+      const [showDemoModal, setShowDemoModal] = useState(false);
+
+      const company = datasets[activeDatasetKey];
+
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const updateCompany = (updater) => {
+        setDatasets((prev) => ({
+          ...prev,
+          [activeDatasetKey]: typeof updater === 'function' ? updater(prev[activeDatasetKey]) : updater
+        }));
+      };
+
+      const violations = useMemo(() => {
+        const list = [];
+        if (company.currentModel !== 'Ma trận') {
+          company.employees.forEach((emp) => {
+            if (emp.lineManagerIds.length > 1) {
+              const managerNames = emp.lineManagerIds.map((id) => company.employees.find((e) => e.id === id)?.name || id).join(' & ');
+              list.push({
+                id: `unity-${emp.id}`,
+                type: 'unity',
+                severity: 'high',
+                title: `Vi phạm Nguyên tắc Thống nhất chỉ huy: ${emp.name}`,
+                detail: `${emp.name} (${emp.role}) đang có ${emp.lineManagerIds.length} quản lý trực tiếp (${managerNames}) trong mô hình "${company.currentModel}".`,
+                targetId: emp.id
+              });
+            }
+          });
+        }
+        company.tasks.forEach((task) => {
+          if (task.primaryOwnerDeptIds.length > 1) {
+            const deptNames = task.primaryOwnerDeptIds.map((id) => company.departments.find((d) => d.id === id)?.name || id).join(' VÀ ');
+            list.push({
+              id: `overlap-${task.id}`,
+              type: 'overlap',
+              severity: 'high',
+              title: `Chồng chéo nhiệm vụ: "${task.title}"`,
+              detail: `Đang giao cho ${task.primaryOwnerDeptIds.length} phòng ban cùng chịu trách nhiệm chính (${deptNames}). Vi phạm nguyên tắc "Một nhiệm vụ không thể do nhiều bộ phận cùng giải quyết".`,
+              targetId: task.id
+            });
+          }
+          if (task.primaryOwnerDeptIds.length === 0) {
+            list.push({
+              id: `unassigned-${task.id}`,
+              type: 'unassigned',
+              severity: 'medium',
+              title: `Chưa phân công trách nhiệm chính: "${task.title}"`,
+              detail: 'Nhiệm vụ này chưa có phòng ban nào chịu trách nhiệm chính.',
+              targetId: task.id
+            });
+          }
+        });
+        return list;
+      }, [company]);
+
+      const spanAnalyses = useMemo(() => {
+        return company.employees
+          .map((mgr) => {
+            const directSubs = company.employees.filter((sub) => sub.lineManagerIds.includes(mgr.id));
+            if (directSubs.length === 0) return null;
+            const dept = company.departments.find((d) => d.id === mgr.departmentId);
+            const evalResult = evaluateSpanOfControl(directSubs.length, mgr.teamAutonomy, mgr.workNature, mgr.processStd || 'medium');
+            return { manager: mgr, departmentName: dept?.name || 'Chưa phân bổ', directReports: directSubs.length, directSubordinates: directSubs, ...evalResult };
+          })
+          .filter(Boolean);
+      }, [company]);
+
+      const spanOverloadCount = spanAnalyses.filter((s) => s.status === 'overload').length;
+      const totalAlerts = violations.length + spanOverloadCount;
+      const orgLevels = useMemo(() => calculateOrgLevels(company.departments), [company.departments]);
+
+      const healthScore = useMemo(() => {
+        let score = 100;
+        violations.forEach((v) => { score -= v.severity === 'high' ? 15 : 8; });
+        spanAnalyses.forEach((s) => { if (s.status === 'overload') score -= 12; if (s.status === 'narrow') score -= 4; });
+        return Math.max(20, Math.min(100, score));
+      }, [violations, spanAnalyses]);
+
+      const navItems = [
+        { id: 'org', label: '1. Kiến trúc & Sơ đồ Tổ chức', IconComp: Icons.GitBranch, badge: null },
+        { id: 'span', label: '2. Tầm hạn Quản trị', IconComp: Icons.Scale, badge: spanOverloadCount > 0 ? spanOverloadCount : null },
+        { id: 'rules', label: '3. Kiểm định & Chống chồng chéo', IconComp: Icons.ShieldAlert, badge: violations.length > 0 ? violations.length : null },
+        { id: 'delegation', label: '4. Trợ lý Ủy quyền Thông minh', IconComp: Icons.Send, badge: company.delegations.length }
+      ];
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col lg:flex-row">
+          <aside className="w-full lg:w-72 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col border-r border-slate-800">
+            <div className="p-5 border-b border-slate-800 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg">
+                <Icons.Building2 className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-lg font-bold text-white tracking-tight">OrgFlow</h1>
+                <p className="text-xs text-slate-400">Chức năng Tổ chức • Quản trị học</p>
+              </div>
+            </div>
+
+            <nav className="p-3 flex-1 space-y-1 overflow-x-auto lg:overflow-visible flex lg:flex-col gap-1">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                const IconComp = item.IconComp;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all whitespace-nowrap lg:whitespace-normal w-full text-left ${
+                      isActive ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <IconComp className="w-4 h-4 flex-shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.badge !== null && (
+                      <span className={`ml-2 px-2 py-0.5 text-xs rounded-full font-semibold ${
+                        item.id === 'delegation' ? 'bg-slate-700 text-slate-200' : isActive ? 'bg-white/20 text-white' : 'bg-rose-500/20 text-rose-300'
+                      }`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 m-3 rounded-xl bg-slate-800/80 border border-slate-700/60 hidden lg:block space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                <Icons.Compass className="w-4 h-4" />
+                <span>Mô hình đang áp dụng</span>
+              </div>
+              <p className="text-sm font-bold text-white">{company.currentModel}</p>
+              <p className="text-xs text-slate-400">CEO: <strong className="text-slate-200">Nguyễn Lê Hoàng Nhân</strong></p>
+              <button
+                onClick={() => setShowDemoModal(true)}
+                className="w-full mt-2 py-2 px-3 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-indigo-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <Icons.BookOpen className="w-3.5 h-3.5" />
+                <span>Xem Kịch bản Demo (4 bước)</span>
+              </button>
+            </div>
+          </aside>
+
+          <div className="flex-1 flex flex-col min-w-0">
+            <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Doanh nghiệp:</span>
+                <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                  {Object.values(datasets).map((ds) => (
+                    <button
+                      key={ds.id}
+                      onClick={() => setActiveDatasetKey(ds.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                        activeDatasetKey === ds.id ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {ds.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button onClick={() => setShowDemoModal(true)} className="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                  <Icons.BookOpen className="w-3.5 h-3.5" />
+                  <span>Kịch bản Demo</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab(violations.length > 0 ? 'rules' : 'span')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
+                    totalAlerts > 0 ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                  }`}
+                >
+                  {totalAlerts > 0 ? (<><Icons.AlertTriangle className="w-4 h-4" /><span>{totalAlerts} cảnh báo cần xử lý</span></>) : (<><Icons.ShieldCheck className="w-4 h-4" /><span>Bộ máy đạt chuẩn 100%</span></>)}
+                </button>
+              </div>
+            </header>
+
+            <div className="px-4 sm:px-6 pt-5 max-w-7xl w-full mx-auto">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">Tổng nhân sự</p>
+                    <p className="text-xl font-extrabold text-slate-900 mt-0.5">{company.totalHeadcount} <span className="text-xs font-normal text-slate-400">({company.employees.length} hồ sơ)</span></p>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><Icons.Users className="w-5 h-5" /></div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">Số tầng quản lý</p>
+                    <p className="text-xl font-extrabold text-slate-900 mt-0.5">{orgLevels} <span className="text-xs font-normal text-slate-400">cấp ({company.departments.length} phòng)</span></p>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><Icons.Layers className="w-5 h-5" /></div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">Điểm sức khỏe tổ chức</p>
+                    <p className={`text-xl font-extrabold mt-0.5 ${healthScore >= 90 ? 'text-emerald-600' : healthScore >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>{healthScore}%</p>
+                  </div>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${healthScore >= 90 ? 'bg-emerald-50 text-emerald-600' : healthScore >= 70 ? 'bg-amber-50 text-amber-600' : 'bg-rose-50 text-rose-600'}`}><Icons.Activity className="w-5 h-5" /></div>
+                </div>
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">Lỗi vi phạm cần xử lý</p>
+                    <p className={`text-xl font-extrabold mt-0.5 ${totalAlerts > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{totalAlerts}</p>
+                  </div>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${totalAlerts > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}><Icons.ShieldAlert className="w-5 h-5" /></div>
+                </div>
+              </div>
+            </div>
+
+            {toast && (
+              <div className="fixed bottom-5 right-5 z-50">
+                <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${toast.type === 'error' ? 'bg-rose-600 text-white border-rose-700' : 'bg-slate-900 text-white border-slate-800'}`}>
+                  <Icons.CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>{toast.message}</span>
+                </div>
+              </div>
+            )}
+
+            <main className="p-4 sm:p-6 max-w-7xl w-full mx-auto flex-1">
+              {activeTab === 'org' && <OrgStructureModule company={company} updateCompany={updateCompany} showToast={showToast} />}
+              {activeTab === 'span' && <SpanOfControlModule company={company} spanAnalyses={spanAnalyses} updateCompany={updateCompany} showToast={showToast} />}
+              {activeTab === 'rules' && <RuleEngineModule company={company} violations={violations} updateCompany={updateCompany} showToast={showToast} />}
+              {activeTab === 'delegation' && <DelegationModule company={company} updateCompany={updateCompany} showToast={showToast} />}
+            </main>
+          </div>
+
+          {showDemoModal && (
+            <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+                <div className="p-5 bg-indigo-600 text-white flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <Icons.BookOpen className="w-5 h-5" />
+                    <div>
+                      <h3 className="font-bold text-base">Kịch bản Demo Thuyết trình (4 Bước)</h3>
+                      <p className="text-xs text-indigo-100">Tình huống: Tái cấu trúc VinaCraft Corp do CEO Nguyễn Lê Hoàng Nhân điều hành</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setShowDemoModal(false)} className="p-1.5 hover:bg-white/20 rounded-lg"><Icons.X className="w-5 h-5" /></button>
+                </div>
+                <div className="p-5 space-y-3 max-h-[70vh] overflow-y-auto text-sm">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="font-bold text-indigo-700 text-xs uppercase mb-1">Bước 1 – Tab 1: Tư vấn mô hình & Sơ đồ tổ chức</p>
+                    <p className="text-xs text-slate-700 leading-relaxed">Giới thiệu bộ máy <strong>VinaCraft Corp</strong> (120 nhân sự) với <strong>Nguyễn Lê Hoàng Nhân</strong> là CEO. Chỉ rõ 3 loại quyền hành: Trực tuyến (nét liền xanh), Tham mưu – Đặng Lệ Kim (nét đứt tím), Chức năng – Lê Anh Thư & Nguyễn Quốc Thịnh (nét chấm cam).</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="font-bold text-indigo-700 text-xs uppercase mb-1">Bước 2 – Tab 2: Xử lý quá tải Tầm hạn Quản trị</p>
+                    <p className="text-xs text-slate-700 leading-relaxed">Phát hiện <strong>Hà Thân Phát</strong> đang quản lý trực tiếp <strong>8 nhân sự</strong> (Nguyễn Văn A → H) → Cảnh báo ĐỎ. Bấm <strong>"Điều chuyển / Phân cấp nhanh"</strong> để chuyển bớt sang Tổ trưởng Nguyễn Văn A → Chuyển ngay sang Xanh tối ưu.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="font-bold text-indigo-700 text-xs uppercase mb-1">Bước 3 – Tab 3: Quét lỗi Thống nhất chỉ huy & Chồng chéo</p>
+                    <p className="text-xs text-slate-700 leading-relaxed">Bắt 2 lỗi: <strong>Nguyễn Văn D</strong> có 2 sếp trực tiếp và nhiệm vụ xử lý khiếu nại giao trùng 2 khối. Bấm <strong>"Sửa tự động ngay"</strong> → Điểm sức khỏe tăng lên 100%.</p>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="font-bold text-indigo-700 text-xs uppercase mb-1">Bước 4 – Tab 4: Trợ lý Ủy quyền Thông minh</p>
+                    <p className="text-xs text-slate-700 leading-relaxed">CEO <strong>Nguyễn Lê Hoàng Nhân</strong> thử bấm <strong>"Ví dụ cấm ủy quyền"</strong> (bị chặn) và <strong>"Ví dụ hợp lệ"</strong> (gợi ý Top 3 ứng viên & tạo quy trình 5 bước).</p>
+                  </div>
+                </div>
+                <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                  <button onClick={() => setShowDemoModal(false)} className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl">Bắt đầu thực hành</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // TAB 1
+    function OrgStructureModule({ company, updateCompany, showToast }) {
+      const [zoom, setZoom] = useState(0.95);
+      const [selectedDeptId, setSelectedDeptId] = useState(null);
+      const [showAddDeptModal, setShowAddDeptModal] = useState(false);
+      const [showAddEmpModal, setShowAddEmpModal] = useState(false);
+      const [draggedDeptId, setDraggedDeptId] = useState(null);
+      const [newDept, setNewDept] = useState({ name: '', parentId: company.departments[0]?.id || '', authorityType: 'LINE', headcount: 5 });
+      const [newEmp, setNewEmp] = useState({ name: '', role: 'Chuyên viên Vận hành', departmentId: company.departments[0]?.id || '', managerId: company.employees[0]?.id || '' });
+
+      const recommendation = useMemo(() => recommendOrgModel(company.advisorProfile), [company.advisorProfile]);
+      const handleProfileChange = (field, value) => updateCompany((prev) => ({ ...prev, advisorProfile: { ...prev.advisorProfile, [field]: value } }));
+      const applyRecommendedModel = () => { updateCompany((prev) => ({ ...prev, currentModel: recommendation.model })); showToast(`Đã áp dụng mô hình "${recommendation.model}"`); };
+
+      const handleAddDepartment = (e) => {
+        e.preventDefault();
+        if (!newDept.name.trim()) return;
+        updateCompany((prev) => ({
+          ...prev,
+          totalHeadcount: prev.totalHeadcount + Number(newDept.headcount || 0),
+          departments: [...prev.departments, { id: 'dept_' + Date.now(), name: newDept.name.trim(), parentId: newDept.parentId || null, authorityType: newDept.authorityType, headEmployeeId: null, headcount: Number(newDept.headcount || 1), functionalTargets: [] }]
+        }));
+        setNewDept({ name: '', parentId: company.departments[0]?.id || '', authorityType: 'LINE', headcount: 5 });
+        setShowAddDeptModal(false);
+        showToast('Đã thêm bộ phận mới vào sơ đồ');
+      };
+
+      const handleAddEmployee = (e) => {
+        e.preventDefault();
+        const finalName = newEmp.name.trim() || getNextDefaultEmployeeName(company.employees);
+        updateCompany((prev) => ({
+          ...prev,
+          totalHeadcount: prev.totalHeadcount + 1,
+          employees: [...prev.employees, { id: 'emp_' + Date.now(), name: finalName, role: newEmp.role.trim() || 'Chuyên viên', departmentId: newEmp.departmentId || prev.departments[0]?.id, lineManagerIds: newEmp.managerId ? [newEmp.managerId] : [prev.employees[0]?.id], authorityRelation: 'LINE', teamAutonomy: 'medium', workNature: 'mixed', processStd: 'medium', skills: ['Vận hành', 'Báo cáo định kỳ'], workload: 40, experience: 'Mới' }]
+        }));
+        setNewEmp({ name: '', role: 'Chuyên viên Vận hành', departmentId: company.departments[0]?.id || '', managerId: company.employees[0]?.id || '' });
+        setShowAddEmpModal(false);
+        showToast(`Đã thêm nhân sự "${finalName}" vào bộ máy`);
+      };
+
+      const handleReparentDept = (childId, newParentId) => {
+        if (!childId || !newParentId || childId === newParentId) return;
+        let curr = company.departments.find((d) => d.id === newParentId);
+        while (curr) {
+          if (curr.parentId === childId) { showToast('Không thể chuyển bộ phận cấp trên vào làm con của cấp dưới', 'error'); return; }
+          curr = company.departments.find((d) => d.id === curr.parentId);
+        }
+        updateCompany((prev) => ({ ...prev, departments: prev.departments.map((d) => (d.id === childId ? { ...d, parentId: newParentId } : d)) }));
+        showToast('Đã cập nhật cấp quản lý trên sơ đồ');
+      };
+
+      const selectedDept = company.departments.find((d) => d.id === selectedDeptId);
+      const selectedDeptEmployees = selectedDept ? company.employees.filter((e) => e.departmentId === selectedDept.id) : [];
+      const rootDepts = company.departments.filter((d) => !d.parentId);
+
+      const renderTreeNode = (dept) => {
+        const children = company.departments.filter((d) => d.parentId === dept.id);
+        const headEmp = company.employees.find((e) => e.id === dept.headEmployeeId);
+        const cardStyle = dept.authorityType === 'STAFF' ? 'border-dashed border-purple-400 bg-purple-50/50' : dept.authorityType === 'FUNCTIONAL' ? 'border-dotted border-orange-400 bg-orange-50/50' : 'border-solid border-blue-300 bg-white';
+        const badgeStyle = dept.authorityType === 'STAFF' ? 'bg-purple-100 text-purple-800' : dept.authorityType === 'FUNCTIONAL' ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800';
+        const authorityLabel = dept.authorityType === 'STAFF' ? 'Tham mưu' : dept.authorityType === 'FUNCTIONAL' ? 'Chức năng' : 'Trực tuyến';
+
+        return (
+          <div key={dept.id} className="flex flex-col items-center">
+            <div
+              draggable={dept.parentId !== null}
+              onDragStart={() => setDraggedDeptId(dept.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => { e.preventDefault(); if (draggedDeptId && draggedDeptId !== dept.id) handleReparentDept(draggedDeptId, dept.id); setDraggedDeptId(null); }}
+              onClick={() => setSelectedDeptId(dept.id)}
+              className={`relative w-56 p-3.5 rounded-xl border-2 shadow-sm cursor-pointer transition-all hover:shadow-md ${cardStyle} ${selectedDeptId === dept.id ? 'ring-2 ring-indigo-500 ring-offset-2' : ''}`}
+            >
+              <div className="flex items-start justify-between gap-2 mb-1.5">
+                <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${badgeStyle}`}>{authorityLabel}</span>
+                <span className="text-xs font-semibold text-slate-500 flex items-center gap-1"><Icons.Users className="w-3 h-3" /> {dept.headcount}</span>
+              </div>
+              <h4 className="font-bold text-slate-900 text-sm leading-snug">{dept.name}</h4>
+              <p className="text-xs font-medium text-indigo-700 mt-1 truncate">{headEmp ? headEmp.name : '⚠️ Chưa có trưởng bộ phận'}</p>
+              <p className="text-[11px] text-slate-500 truncate">{headEmp ? headEmp.role : 'Nhấn để xem chi tiết'}</p>
+              {dept.functionalTargets && dept.functionalTargets.length > 0 && (
+                <div className="mt-2 pt-1.5 border-t border-orange-200/80 text-[11px] text-orange-700 flex items-center gap-1">
+                  <Icons.Link2 className="w-3 h-3 flex-shrink-0" />
+                  <span className="truncate">Chức năng ngang: {dept.functionalTargets.length} khối</span>
+                </div>
+              )}
+            </div>
+            {children.length > 0 && (
+              <div className="flex flex-col items-center">
+                <div className="w-0.5 h-6 bg-slate-300" />
+                <div className="flex items-start gap-5 relative pt-4">
+                  {children.length > 1 && <div className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 bg-slate-300" style={{ width: 'calc(100% - 14rem)' }} />}
+                  {children.map((child) => {
+                    const lineStyle = child.authorityType === 'STAFF' ? 'border-l-2 border-dashed border-purple-500' : child.authorityType === 'FUNCTIONAL' ? 'border-l-2 border-dotted border-orange-500' : 'border-l-2 border-solid border-blue-500';
+                    return (
+                      <div key={child.id} className="flex flex-col items-center relative">
+                        <div className={`h-4 -mt-4 ${lineStyle}`} />
+                        {renderTreeNode(child)}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      return (
+        <div className="space-y-6">
+          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-slate-100">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2"><Icons.Sparkles className="w-5 h-5 text-indigo-600" />Khảo sát & Tư vấn Mô hình Tổ chức (7 mô hình chuẩn)</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Chọn đặc điểm doanh nghiệp để hệ thống gợi ý mô hình tối ưu kèm ưu/nhược điểm.</p>
+            </div>
+            <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">1. Quy mô nhân sự</label>
+                  <select value={company.advisorProfile.size} onChange={(e) => handleProfileChange('size', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                    <option value="under20">Dưới 20 nhân sự</option>
+                    <option value="20to100">Từ 20 – 100 nhân sự</option>
+                    <option value="100to500">Từ 100 – 500 nhân sự</option>
+                    <option value="over500">Trên 500 nhân sự</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">2. Chiến lược & Nhịp độ thị trường</label>
+                  <select value={company.advisorProfile.pace} onChange={(e) => handleProfileChange('pace', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                    <option value="stable">Ổn định, tối ưu chi phí</option>
+                    <option value="growth">Tăng trưởng, mở rộng quy mô</option>
+                    <option value="innovative">Đổi mới sáng tạo nhanh</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">3. Phạm vi địa lý</label>
+                  <select value={company.advisorProfile.geography} onChange={(e) => handleProfileChange('geography', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                    <option value="single">Tập trung một trụ sở / khu vực</option>
+                    <option value="multi">Nhiều chi nhánh / nhà máy / khu vực</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">4. Độ đa dạng sản phẩm</label>
+                  <select value={company.advisorProfile.products} onChange={(e) => handleProfileChange('products', e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                    <option value="single">Đơn lẻ, chuyên sâu một dòng</option>
+                    <option value="multi">Đa dạng nhiều dòng sản phẩm / dự án</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">5. Mức độ chuẩn hóa quy trình</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button type="button" onClick={() => handleProfileChange('standardization', 'flexible')} className={`p-2.5 rounded-xl border text-left text-xs font-semibold ${company.advisorProfile.standardization === 'flexible' ? 'border-indigo-500 bg-indigo-50 text-indigo-800' : 'border-slate-200 bg-white text-slate-600'}`}>Linh hoạt, nhân sự tự chủ cao</button>
+                    <button type="button" onClick={() => handleProfileChange('standardization', 'strict')} className={`p-2.5 rounded-xl border text-left text-xs font-semibold ${company.advisorProfile.standardization === 'strict' ? 'border-indigo-500 bg-indigo-50 text-indigo-800' : 'border-slate-200 bg-white text-slate-600'}`}>Chuẩn hóa chặt chẽ theo quy trình</button>
+                  </div>
+                </div>
+              </div>
+              <div className="lg:col-span-5 bg-gradient-to-br from-indigo-50 to-slate-50 rounded-2xl p-5 border border-indigo-100 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">Mô hình đề xuất</span>
+                    {company.currentModel === recommendation.model && <span className="text-[11px] font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">Đang áp dụng</span>}
+                  </div>
+                  <h3 className="text-xl font-extrabold text-slate-900">{recommendation.model}</h3>
+                  <p className="text-xs font-medium text-indigo-700 mt-0.5">{recommendation.tagline}</p>
+                  <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">{recommendation.reason}</p>
+                  <div className="mt-3 space-y-1">
+                    {recommendation.pros.map((pro, i) => (
+                      <p key={i} className="text-xs text-slate-700 flex items-start gap-1.5"><Icons.Check className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" /><span>{pro}</span></p>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={applyRecommendedModel} disabled={company.currentModel === recommendation.model} className={`mt-4 w-full py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 ${company.currentModel === recommendation.model ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>
+                  <span>Áp dụng mô hình "{recommendation.model}"</span><Icons.ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2"><Icons.Layers className="w-5 h-5 text-indigo-600" />Sơ đồ Cây Tổ chức Tương tác</h2>
+                <p className="text-xs text-slate-500 mt-0.5">CEO <strong>Nguyễn Lê Hoàng Nhân</strong> đứng đầu hệ thống. Kéo-thả hoặc nhấp vào từng khối để xem chi tiết.</p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
+                  <button onClick={() => setZoom((z) => Math.max(0.6, z - 0.1))} className="p-1.5 hover:bg-white rounded-lg"><Icons.ZoomOut className="w-4 h-4 text-slate-600" /></button>
+                  <span className="text-xs font-semibold px-2 text-slate-600">{Math.round(zoom * 100)}%</span>
+                  <button onClick={() => setZoom((z) => Math.min(1.2, z + 0.1))} className="p-1.5 hover:bg-white rounded-lg"><Icons.ZoomIn className="w-4 h-4 text-slate-600" /></button>
+                  <button onClick={() => setZoom(0.95)} className="p-1.5 hover:bg-white rounded-lg"><Icons.RotateCcw className="w-4 h-4 text-slate-600" /></button>
+                </div>
+                <button onClick={() => setShowAddEmpModal(true)} className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl"><Icons.UserPlus className="w-4 h-4 text-indigo-600" /><span>Thêm nhân sự</span></button>
+                <button onClick={() => setShowAddDeptModal(true)} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl"><Icons.FolderPlus className="w-4 h-4" /><span>Thêm bộ phận</span></button>
+              </div>
+            </div>
+            <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-5 text-xs text-slate-600">
+              <span className="font-semibold text-slate-500">Chú thích đường nối:</span>
+              <span className="flex items-center gap-2"><span className="w-7 border-t-2 border-solid border-blue-500" />Quyền trực tuyến (Xanh dương)</span>
+              <span className="flex items-center gap-2"><span className="w-7 border-t-2 border-dashed border-purple-500" />Quyền tham mưu (Tím)</span>
+              <span className="flex items-center gap-2"><span className="w-7 border-t-2 border-dotted border-orange-500" />Quyền chức năng (Cam)</span>
+            </div>
+            <div className="p-8 overflow-x-auto min-h-[400px]" style={{ backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
+              <div className="inline-flex flex-col items-center min-w-full transition-transform origin-top" style={{ transform: `scale(${zoom})` }}>
+                {rootDepts.map((root) => renderTreeNode(root))}
+              </div>
+            </div>
+          </section>
+
+          {selectedDept && (
+            <div className="fixed inset-0 bg-slate-900/40 z-40 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+                <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="font-bold text-slate-900 flex items-center gap-2"><Icons.Edit3 className="w-4 h-4 text-indigo-600" />Chi tiết: {selectedDept.name}</h3>
+                  <button onClick={() => setSelectedDeptId(null)} className="p-1 hover:bg-slate-100 rounded-lg"><Icons.X className="w-4 h-4 text-slate-500" /></button>
+                </div>
+                <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Loại quyền hành</label>
+                      <select value={selectedDept.authorityType} onChange={(e) => updateCompany((prev) => ({ ...prev, departments: prev.departments.map((d) => (d.id === selectedDept.id ? { ...d, authorityType: e.target.value } : d)) }))} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                        <option value="LINE">Trực tuyến</option>
+                        <option value="STAFF">Tham mưu</option>
+                        <option value="FUNCTIONAL">Chức năng</option>
+                      </select>
+                    </div>
+                    {selectedDept.parentId !== null && (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-1">Trực thuộc cấp trên</label>
+                        <select value={selectedDept.parentId || ''} onChange={(e) => handleReparentDept(selectedDept.id, e.target.value)} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                          {company.departments.filter((d) => d.id !== selectedDept.id).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-2">Nhân sự thuộc bộ phận ({selectedDeptEmployees.length} hồ sơ)</label>
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                      {selectedDeptEmployees.map((emp) => (
+                        <div key={emp.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                          <div><p className="text-xs font-bold text-slate-900">{emp.name}</p><p className="text-[11px] text-slate-500">{emp.role}</p></div>
+                          <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">Tải: {emp.workload}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                  <button onClick={() => setSelectedDeptId(null)} className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl">Đóng</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showAddEmpModal && (
+            <div className="fixed inset-0 bg-slate-900/40 z-40 flex items-center justify-center p-4">
+              <form onSubmit={handleAddEmployee} className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+                <div className="p-4 border-b border-slate-100 flex items-center justify-between"><h3 className="font-bold text-slate-900">Thêm nhân sự mới</h3><button type="button" onClick={() => setShowAddEmpModal(false)}><Icons.X className="w-4 h-4 text-slate-500" /></button></div>
+                <div className="p-5 space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Họ và tên (Để trống tự đặt: {getNextDefaultEmployeeName(company.employees)})</label>
+                    <input type="text" placeholder={getNextDefaultEmployeeName(company.employees)} value={newEmp.name} onChange={(e) => setNewEmp({ ...newEmp, name: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Chức danh</label>
+                    <input type="text" value={newEmp.role} onChange={(e) => setNewEmp({ ...newEmp, role: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Phòng ban</label>
+                    <select value={newEmp.departmentId} onChange={(e) => setNewEmp({ ...newEmp, departmentId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                      {company.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Quản lý trực tiếp</label>
+                    <select value={newEmp.managerId} onChange={(e) => setNewEmp({ ...newEmp, managerId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                      {company.employees.map((e) => <option key={e.id} value={e.id}>{e.name} ({e.role})</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAddEmpModal(false)} className="px-4 py-2 text-slate-600 text-sm font-semibold rounded-xl">Hủy</button>
+                  <button type="submit" className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl">Thêm nhân sự</button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {showAddDeptModal && (
+            <div className="fixed inset-0 bg-slate-900/40 z-40 flex items-center justify-center p-4">
+              <form onSubmit={handleAddDepartment} className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+                <div className="p-4 border-b border-slate-100 flex items-center justify-between"><h3 className="font-bold text-slate-900">Thêm bộ phận mới</h3><button type="button" onClick={() => setShowAddDeptModal(false)}><Icons.X className="w-4 h-4 text-slate-500" /></button></div>
+                <div className="p-5 space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Tên bộ phận *</label>
+                    <input type="text" required placeholder="VD: Phân xưởng Sản xuất 2" value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Trực thuộc cấp trên</label>
+                    <select value={newDept.parentId} onChange={(e) => setNewDept({ ...newDept, parentId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                      {company.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Loại quyền hành</label>
+                      <select value={newDept.authorityType} onChange={(e) => setNewDept({ ...newDept, authorityType: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                        <option value="LINE">Trực tuyến</option>
+                        <option value="STAFF">Tham mưu</option>
+                        <option value="FUNCTIONAL">Chức năng</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Quy mô</label>
+                      <input type="number" min="1" value={newDept.headcount} onChange={(e) => setNewDept({ ...newDept, headcount: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                    </div>
+                  </div>
+                </div>
+                <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAddDeptModal(false)} className="px-4 py-2 text-slate-600 text-sm font-semibold rounded-xl">Hủy</button>
+                  <button type="submit" className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl">Thêm vào sơ đồ</button>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // TAB 2
+    function SpanOfControlModule({ company, spanAnalyses, updateCompany, showToast }) {
+      const handleUpdateManagerParam = (empId, field, value) => {
+        updateCompany((prev) => ({ ...prev, employees: prev.employees.map((e) => (e.id === empId ? { ...e, [field]: value } : e)) }));
+      };
+
+      const handleQuickDelegateSpan = (analysisItem) => {
+        const { manager, directSubordinates, maxIdeal } = analysisItem;
+        if (directSubordinates.length <= maxIdeal) return;
+        const newLead = directSubordinates[0];
+        const excessCount = directSubordinates.length - maxIdeal;
+        const toMove = directSubordinates.slice(-excessCount);
+        const toMoveIds = new Set(toMove.map((e) => e.id));
+        updateCompany((prev) => ({
+          ...prev,
+          employees: prev.employees.map((e) => !toMoveIds.has(e.id) ? e : { ...e, lineManagerIds: e.lineManagerIds.map((id) => (id === manager.id ? newLead.id : id)) })
+        }));
+        showToast(`Đã điều chuyển ${toMove.map((e) => e.name).join(', ')} từ ${manager.name} sang báo cáo cho ${newLead.name}!`);
+      };
+
+      const maxChartValue = Math.max(10, ...spanAnalyses.map((s) => Math.max(s.directReports, s.maxIdeal)));
+
+      return (
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2"><Icons.Scale className="w-5 h-5 text-indigo-600" />Phân tích Tầm hạn Quản trị (Span of Control)</h2>
+            <p className="text-xs text-slate-500 mt-1">So sánh số nhân sự báo cáo trực tiếp thực tế với vùng tầm hạn tối ưu của từng quản lý.</p>
+            <div className="mt-5 p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3">
+              {spanAnalyses.map((item) => {
+                const actualPct = Math.min(100, (item.directReports / maxChartValue) * 100);
+                const minPct = (item.minIdeal / maxChartValue) * 100;
+                const maxPct = (item.maxIdeal / maxChartValue) * 100;
+                const barColor = item.status === 'overload' ? 'bg-rose-500' : item.status === 'narrow' ? 'bg-amber-400' : 'bg-emerald-500';
+                return (
+                  <div key={item.manager.id} className="grid grid-cols-12 items-center gap-3">
+                    <div className="col-span-4 sm:col-span-3 truncate">
+                      <p className="text-xs font-bold text-slate-800 truncate">{item.manager.name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{item.manager.role}</p>
+                    </div>
+                    <div className="col-span-6 sm:col-span-7 relative h-7 bg-slate-200/70 rounded-lg overflow-hidden">
+                      <div className="absolute top-0 bottom-0 bg-emerald-200/60 border-x border-emerald-400/70" style={{ left: `${minPct}%`, width: `${maxPct - minPct}%` }} />
+                      <div className={`absolute top-1.5 bottom-1.5 left-0 rounded-r-md ${barColor}`} style={{ width: `${actualPct}%` }} />
+                    </div>
+                    <div className="col-span-2 text-right text-xs font-bold text-slate-700">{item.directReports} <span className="font-normal text-slate-400">/ {item.minIdeal}–{item.maxIdeal}</span></div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {spanAnalyses.map((item) => {
+              const badgeClass = item.status === 'overload' ? 'bg-rose-100 text-rose-800 border-rose-200' : item.status === 'narrow' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+              return (
+                <div key={item.manager.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <div>
+                        <h3 className="font-bold text-slate-900 text-sm">{item.manager.name}</h3>
+                        <p className="text-xs text-slate-500">{item.manager.role} • {item.departmentName}</p>
+                      </div>
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${badgeClass}`}>{item.label}</span>
+                    </div>
+                    <div className="mb-3">
+                      <p className="text-[11px] font-semibold text-slate-500 mb-1.5">Báo cáo trực tiếp ({item.directReports} người):</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.directSubordinates.map((sub) => <span key={sub.id} className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200">{sub.name}</span>)}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 my-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Trình độ NV</label>
+                        <select value={item.manager.teamAutonomy} onChange={(e) => handleUpdateManagerParam(item.manager.id, 'teamAutonomy', e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                          <option value="low">Mới</option><option value="medium">Trung bình</option><option value="high">Thành thạo</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Tính chất việc</label>
+                        <select value={item.manager.workNature} onChange={(e) => handleUpdateManagerParam(item.manager.id, 'workNature', e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                          <option value="creative">Phức tạp</option><option value="mixed">Hỗn hợp</option><option value="routine">Lặp lại</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-1">Chuẩn hóa QT</label>
+                        <select value={item.manager.processStd || 'medium'} onChange={(e) => handleUpdateManagerParam(item.manager.id, 'processStd', e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                          <option value="low">Thấp</option><option value="medium">Trung bình</option><option value="high">Cao</option>
+                        </select>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed bg-slate-50/70 p-3 rounded-xl border border-slate-100">{item.advice}</p>
+                  </div>
+                  {item.status === 'overload' && (
+                    <button onClick={() => handleQuickDelegateSpan(item)} className="mt-3 w-full py-2.5 px-3 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-xl flex items-center justify-center gap-1.5">
+                      <Icons.GitMerge className="w-4 h-4" />
+                      <span>Điều chuyển / Phân cấp nhanh (Chuyển bớt {item.directReports - item.maxIdeal} NV sang {item.directSubordinates[0]?.name})</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // TAB 3
+    function RuleEngineModule({ company, violations, updateCompany, showToast }) {
+      const [newTaskTitle, setNewTaskTitle] = useState('');
+      const [newTaskDesc, setNewTaskDesc] = useState('');
+
+      const handleTogglePrimaryOwner = (taskId, deptId) => {
+        updateCompany((prev) => ({
+          ...prev,
+          tasks: prev.tasks.map((t) => {
+            if (t.id !== taskId) return t;
+            const exists = t.primaryOwnerDeptIds.includes(deptId);
+            return { ...t, primaryOwnerDeptIds: exists ? t.primaryOwnerDeptIds.filter((id) => id !== deptId) : [...t.primaryOwnerDeptIds, deptId] };
+          })
+        }));
+      };
+
+      const handleAddTask = (e) => {
+        e.preventDefault();
+        if (!newTaskTitle.trim()) return;
+        updateCompany((prev) => ({ ...prev, tasks: [...prev.tasks, { id: 'task_' + Date.now(), title: newTaskTitle.trim(), description: newTaskDesc.trim() || 'Nhiệm vụ vận hành mới', primaryOwnerDeptIds: [prev.departments[0]?.id].filter(Boolean), supportDeptIds: [] }] }));
+        setNewTaskTitle(''); setNewTaskDesc('');
+        showToast('Đã thêm nhiệm vụ vào bảng phân công');
+      };
+
+      const handleQuickFix = (violation) => {
+        if (violation.type === 'overlap') {
+          updateCompany((prev) => ({
+            ...prev,
+            tasks: prev.tasks.map((t) => t.id === violation.targetId ? { ...t, primaryOwnerDeptIds: [t.primaryOwnerDeptIds[0]], supportDeptIds: Array.from(new Set([...t.supportDeptIds, ...t.primaryOwnerDeptIds.slice(1)])) } : t)
+          }));
+          showToast('Đã giữ 1 phòng ban chịu trách nhiệm chính và chuyển phòng còn lại sang Phối hợp!');
+        } else if (violation.type === 'unity') {
+          updateCompany((prev) => ({
+            ...prev,
+            employees: prev.employees.map((e) => (e.id === violation.targetId ? { ...e, lineManagerIds: [e.lineManagerIds[0]] } : e))
+          }));
+          showToast('Đã khôi phục Nguyên tắc Thống nhất chỉ huy!');
+        }
+      };
+
+      const handleToggleEmployeeManager = (empId, mgrId) => {
+        updateCompany((prev) => ({
+          ...prev,
+          employees: prev.employees.map((e) => {
+            if (e.id !== empId) return e;
+            const exists = e.lineManagerIds.includes(mgrId);
+            return { ...e, lineManagerIds: exists ? e.lineManagerIds.filter((id) => id !== mgrId) : [...e.lineManagerIds, mgrId] };
+          })
+        }));
+      };
+
+      return (
+        <div className="space-y-6">
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2"><Icons.ShieldAlert className="w-5 h-5 text-indigo-600" />Bộ quét Vi phạm Nguyên tắc Tổ chức (Real-time)</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Tự động kiểm định Nguyên tắc Thống nhất chỉ huy và Nguyên tắc Phân công nhiệm vụ không chồng chéo.</p>
+              </div>
+              <span className={`px-3 py-1 rounded-full text-xs font-bold ${violations.length === 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                {violations.length === 0 ? '0 vi phạm – Đạt chuẩn' : `${violations.length} lỗi vi phạm`}
+              </span>
+            </div>
+            {violations.length === 0 ? (
+              <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3 text-emerald-800">
+                <Icons.CheckCircle2 className="w-6 h-6 text-emerald-600 flex-shrink-0" />
+                <div><p className="font-bold text-sm">Cấu trúc phân công hoàn toàn tuân thủ các nguyên tắc tổ chức!</p></div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {violations.map((v) => (
+                  <div key={v.id} className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <Icons.AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
+                      <div><h4 className="text-sm font-bold text-rose-900">{v.title}</h4><p className="text-xs text-rose-700 mt-0.5">{v.detail}</p></div>
+                    </div>
+                    {(v.type === 'overlap' || v.type === 'unity') && (
+                      <button onClick={() => handleQuickFix(v)} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl whitespace-nowrap">Sửa tự động ngay</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 className="text-sm font-bold text-slate-900 mb-3">Bảng Phân công Nhiệm vụ Phòng ban (RACI)</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase bg-slate-50">
+                    <th className="py-3 px-3 font-semibold">Nhiệm vụ</th>
+                    <th className="py-3 px-3 font-semibold">Phòng ban chịu trách nhiệm chính</th>
+                    <th className="py-3 px-3 font-semibold text-right">Kiểm định</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {company.tasks.map((task) => {
+                    const isOverlap = task.primaryOwnerDeptIds.length > 1;
+                    return (
+                      <tr key={task.id} className={isOverlap ? 'bg-rose-50/50' : ''}>
+                        <td className="py-3.5 px-3 align-top max-w-xs"><p className="font-bold text-slate-900 text-sm">{task.title}</p><p className="text-xs text-slate-500 mt-0.5">{task.description}</p></td>
+                        <td className="py-3.5 px-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            {company.departments.map((dept) => {
+                              const isSelected = task.primaryOwnerDeptIds.includes(dept.id);
+                              return (
+                                <button key={dept.id} onClick={() => handleTogglePrimaryOwner(task.id, dept.id)} className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${isSelected ? (isOverlap ? 'bg-rose-600 text-white border-rose-700' : 'bg-indigo-600 text-white border-indigo-700') : 'bg-white text-slate-600 border-slate-200'}`}>{dept.name}</button>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 text-right align-top whitespace-nowrap">
+                          {isOverlap ? <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Chồng chéo ({task.primaryOwnerDeptIds.length})</span> : <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Hợp lệ</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <form onSubmit={handleAddTask} className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+              <input type="text" placeholder="Nhập tên nhiệm vụ mới..." value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <input type="text" placeholder="Mô tả ngắn..." value={newTaskDesc} onChange={(e) => setNewTaskDesc(e.target.value)} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <button type="submit" className="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5"><Icons.Plus className="w-4 h-4" /> Thêm</button>
+            </form>
+          </section>
+
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 className="text-sm font-bold text-slate-900 mb-3">Kiểm soát Nguyên tắc Thống nhất chỉ huy</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {company.employees.filter((e) => e.lineManagerIds.length > 0).slice(0, 8).map((emp) => {
+                const isViolation = company.currentModel !== 'Ma trận' && emp.lineManagerIds.length > 1;
+                const managersList = company.employees.filter((m) => m.id !== emp.id).slice(0, 6);
+                return (
+                  <div key={emp.id} className={`p-3.5 rounded-xl border ${isViolation ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-slate-50/50'}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <div><p className="text-sm font-bold text-slate-900">{emp.name}</p><p className="text-xs text-slate-500">{emp.role}</p></div>
+                      {isViolation && <span className="text-[11px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">2 sếp trực tiếp</span>}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {managersList.map((mgr) => {
+                        const active = emp.lineManagerIds.includes(mgr.id);
+                        return (
+                          <button key={mgr.id} onClick={() => handleToggleEmployeeManager(emp.id, mgr.id)} className={`px-2 py-1 rounded-lg text-[11px] font-medium border ${active ? (isViolation ? 'bg-rose-600 text-white border-rose-700' : 'bg-indigo-600 text-white border-indigo-700') : 'bg-white text-slate-600 border-slate-200'}`}>{mgr.name}</button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    // TAB 4
+    function DelegationModule({ company, updateCompany, showToast }) {
+      const [form, setForm] = useState({ delegatorId: company.employees[0]?.id || '', title: '', workNature: 'repetitive', confidentiality: 'internal', skill: 'Báo cáo định kỳ', deadline: '2026-12-30', authorityLevel: 'Thực hiện và báo cáo' });
+      const [selectedAssigneeId, setSelectedAssigneeId] = useState(null);
+
+      const selectedNatureObj = WORK_NATURE_OPTIONS.find((w) => w.id === form.workNature);
+      const keywordMatch = RESTRICTED_KEYWORDS.find((item) => form.title.toLowerCase().includes(item.kw));
+      const isBlocked = selectedNatureObj?.restricted || form.confidentiality === 'top_secret' || Boolean(keywordMatch);
+      const blockReason = keywordMatch ? keywordMatch.reason : form.confidentiality === 'top_secret' ? 'Công việc bảo mật tối mật cần được nhà quản trị trực tiếp kiểm soát.' : selectedNatureObj?.reason;
+      const uniqueSkills = Array.from(new Set(company.employees.flatMap((e) => e.skills)));
+
+      const recommendedEmployees = useMemo(() => {
+        return company.employees
+          .filter((e) => e.id !== form.delegatorId)
+          .map((emp) => {
+            const skillMatch = emp.skills.some((s) => s.toLowerCase().includes(form.skill.toLowerCase())) ? 50 : 12;
+            const capacityScore = Math.max(0, 100 - emp.workload) * 0.42;
+            const expScore = emp.experience === 'Chuyên gia' ? 10 : emp.experience === 'Thành thạo' ? 8 : 4;
+            return { ...emp, matchScore: Math.min(99, Math.round(skillMatch + capacityScore + expScore)) };
+          })
+          .sort((a, b) => b.matchScore - a.matchScore)
+          .slice(0, 3);
+      }, [company.employees, form.skill, form.delegatorId]);
+
+      const handleCreateDelegation = (e) => {
+        e.preventDefault();
+        if (isBlocked) return;
+        const assigneeId = selectedAssigneeId || recommendedEmployees[0]?.id;
+        if (!form.title.trim() || !assigneeId) return;
+        updateCompany((prev) => ({
+          ...prev,
+          delegations: [{ id: 'del_' + Date.now(), title: form.title.trim(), delegatorId: form.delegatorId || company.employees[0]?.id, assigneeId, authorityLevel: form.authorityLevel, deadline: form.deadline, currentStep: 1, checklists: { 1: [false, false], 2: [false, false], 3: [false, false], 4: [false, false], 5: [false, false] } }, ...prev.delegations]
+        }));
+        setForm({ ...form, title: '' }); setSelectedAssigneeId(null);
+        showToast('Đã khởi tạo quy trình ủy quyền 5 bước thành công!');
+      };
+
+      const handleToggleChecklist = (delId, stepId, itemIdx) => {
+        updateCompany((prev) => ({
+          ...prev,
+          delegations: prev.delegations.map((d) => {
+            if (d.id !== delId) return d;
+            const stepList = [...(d.checklists[stepId] || [false, false])];
+            stepList[itemIdx] = !stepList[itemIdx];
+            return { ...d, checklists: { ...d.checklists, [stepId]: stepList } };
+          })
+        }));
+      };
+
+      const handleSetStep = (delId, stepId) => {
+        updateCompany((prev) => ({ ...prev, delegations: prev.delegations.map((d) => (d.id === delId ? { ...d, currentStep: stepId } : d)) }));
+      };
+
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-1"><Icons.Send className="w-5 h-5 text-indigo-600" />Trợ lý Ủy quyền Thông minh</h2>
+            <p className="text-xs text-slate-500 mb-3">Tự động kiểm tra công việc cấm ủy quyền và gợi ý Top 3 ứng viên phù hợp nhất.</p>
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              <button type="button" onClick={() => setForm({ ...form, title: 'Kỷ luật nhân sự vi phạm & Hoạch định chiến lược năm 2027', workNature: 'discipline', confidentiality: 'top_secret' })} className="py-1.5 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold flex items-center justify-center gap-1"><Icons.Zap className="w-3.5 h-3.5" />Ví dụ cấm ủy quyền</button>
+              <button type="button" onClick={() => { setForm({ ...form, title: 'Tổng hợp báo cáo tiến độ đơn hàng & tồn kho định kỳ', workNature: 'repetitive', confidentiality: 'internal', skill: 'Báo cáo định kỳ', authorityLevel: 'Thực hiện và báo cáo' }); setSelectedAssigneeId(null); }} className="py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold flex items-center justify-center gap-1"><Icons.Zap className="w-3.5 h-3.5" />Ví dụ hợp lệ</button>
+            </div>
+            <form onSubmit={handleCreateDelegation} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Người giao việc</label>
+                <select value={form.delegatorId} onChange={(e) => setForm({ ...form, delegatorId: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-slate-50">
+                  {company.employees.slice(0, 6).map((emp) => <option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Tên công việc cần giao *</label>
+                <input type="text" required placeholder="VD: Tổng hợp báo cáo tiến độ đơn hàng..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Tính chất công việc</label>
+                <select value={form.workNature} onChange={(e) => setForm({ ...form, workNature: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                  {WORK_NATURE_OPTIONS.map((opt) => <option key={opt.id} value={opt.id}>{opt.label}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Bảo mật</label>
+                  <select value={form.confidentiality} onChange={(e) => setForm({ ...form, confidentiality: e.target.value })} className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs">
+                    <option value="internal">Nội bộ</option><option value="restricted">Hạn chế</option><option value="top_secret">Tối mật</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Kỹ năng ưu tiên</label>
+                  <select value={form.skill} onChange={(e) => setForm({ ...form, skill: e.target.value })} className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs">
+                    {uniqueSkills.map((sk) => <option key={sk} value={sk}>{sk}</option>)}
+                  </select>
+                </div>
+              </div>
+              {isBlocked ? (
+                <div className="p-4 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-1.5">
+                  <div className="flex items-center gap-2 text-rose-800 font-extrabold text-xs uppercase"><Icons.Lock className="w-4 h-4 text-rose-600" />Không nên ủy quyền – Cần quản trị trực tiếp</div>
+                  <p className="text-xs text-rose-700">{blockReason}</p>
+                </div>
+              ) : (
+                <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                  <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5"><Icons.Sparkles className="w-4 h-4 text-indigo-600" />Top 3 ứng viên phù hợp nhất</span>
+                  <div className="space-y-2">
+                    {recommendedEmployees.map((emp, idx) => {
+                      const isSelected = (selectedAssigneeId || recommendedEmployees[0]?.id) === emp.id;
+                      return (
+                        <div key={emp.id} onClick={() => setSelectedAssigneeId(emp.id)} className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between ${isSelected ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500' : 'border-slate-200'}`}>
+                          <div>
+                            <p className="text-xs font-bold text-slate-900">{idx === 0 && '⭐ '} {emp.name}</p>
+                            <p className="text-[11px] text-slate-500">{emp.role} • Workload: <strong className={emp.workload > 75 ? 'text-rose-600' : 'text-emerald-600'}>{emp.workload}%</strong></p>
+                          </div>
+                          <span className="text-xs font-extrabold text-indigo-700 bg-indigo-100 px-2 py-1 rounded-lg">{emp.matchScore}% khớp</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <button type="submit" disabled={isBlocked} className={`w-full py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 ${isBlocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}>
+                <Icons.Send className="w-4 h-4" /><span>Xác nhận Giao việc & Tạo Quy trình 5 bước</span>
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2"><Icons.ClipboardCheck className="w-5 h-5 text-indigo-600" />Theo dõi Quy trình Ủy quyền 5 Bước ({company.delegations.length})</h2>
+            {company.delegations.map((del) => {
+              const delegator = company.employees.find((e) => e.id === del.delegatorId) || company.employees[0];
+              const assignee = company.employees.find((e) => e.id === del.assigneeId);
+              const currentStepObj = DELEGATION_STEPS.find((s) => s.id === del.currentStep);
+              const stepChecklist = del.checklists[del.currentStep] || [false, false];
+              return (
+                <div key={del.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-sm">{del.title}</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">Người giao: <strong className="text-slate-700">{delegator?.name}</strong> → Người nhận: <strong className="text-indigo-700">{assignee?.name || 'N/A'}</strong> • Hạn: {del.deadline}</p>
+                    </div>
+                    <span className="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full border border-indigo-100">Bước {del.currentStep}/5</span>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {DELEGATION_STEPS.map((step) => (
+                      <button key={step.id} onClick={() => handleSetStep(del.id, step.id)} className={`p-2 rounded-xl text-left border ${step.id === del.currentStep ? 'bg-indigo-600 text-white border-indigo-700' : step.id < del.currentStep ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                        <div className="text-[10px] font-bold opacity-80">B{step.id}</div>
+                        <div className="text-[11px] font-semibold truncate">{step.name}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2.5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <p className="text-xs font-bold text-slate-800">Bước {currentStepObj.id}: {currentStepObj.name}</p>
+                      {del.currentStep === 3 && <span className="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">⚠️ Cảnh báo: Không làm thay (Tránh ủy quyền ngược)</span>}
+                    </div>
+                    {currentStepObj.checklists.map((label, idx) => (
+                      <label key={idx} className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                        <input type="checkbox" checked={!!stepChecklist[idx]} onChange={() => handleToggleChecklist(del.id, del.currentStep, idx)} className="mt-0.5 rounded border-slate-300" />
+                        <span className={stepChecklist[idx] ? 'line-through text-slate-400' : ''}>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <button disabled={del.currentStep === 1} onClick={() => handleSetStep(del.id, del.currentStep - 1)} className="text-xs font-semibold text-slate-500 disabled:opacity-40">← Bước trước</button>
+                    {del.currentStep < 5 ? (
+                      <button onClick={() => { handleSetStep(del.id, del.currentStep + 1); showToast(`Đã chuyển sang bước ${del.currentStep + 1}`); }} className="px-3.5 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg flex items-center gap-1"><span>Hoàn thành bước</span><Icons.ChevronRight className="w-3.5 h-3.5" /></button>
+                    ) : <span className="text-xs font-bold text-emerald-700">✓ Đã hoàn tất chu trình</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
